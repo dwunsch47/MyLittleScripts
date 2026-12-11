@@ -1,8 +1,9 @@
 import json
 from pathlib import Path
 
-with open ("install_registry.json", "r", encoding="utf-8") as file:
-	data = json.load(file)
+with open ("install_registry.json", "r", encoding="utf-8") as fileToParse:
+	data = json.load(fileToParse)
+fileToParse.close()
 
 installations = data["Installations"]
 modDirName = "MyCustomCvars"
@@ -34,15 +35,19 @@ for game in installations:
         if (dwmapiPath.name == "dwmapi.dll"):
             ue4ssModsPath = Path.resolve(dwmapiPath.parent.joinpath("ue4ss/Mods")) 
             if (ue4ssModsPath.exists()):
-                addModToggle(ue4ssModsPath)
                 destPath = ue4ssModsPath.joinpath(modDirName)
-                if (destPath.is_symlink()):
-                    print("Symlink detected, unlinking: " + str(destPath))
-                    destPath.unlink()
-                elif (destPath.is_dir(follow_symlinks=True)):
-                    print("For now, please remove dir with mod: " + str(destPath))
-                destPath.symlink_to(baseModPath)
-                print("Created symlink: " + str(destPath))
-                continue
+                isDestPathACorrectSymlink = Path.resolve(destPath) == baseModPath
+                if (destPath.is_symlink() and isDestPathACorrectSymlink):
+                    print(str(destPath) + " is already a correct symlink, skipping")
+                else:
+                    if (destPath.is_symlink()):
+                        print("Symlink detected, unlinking: " + str(destPath))
+                        destPath.unlink()
+                    elif (destPath.is_dir(follow_symlinks=True)):
+                        print("For now, please remove dir with mod: " + str(destPath))
+                    destPath.symlink_to(baseModPath)
+                    print("Created symlink: " + str(destPath))
+                addModToggle(ue4ssModsPath)
+                break
 
 
